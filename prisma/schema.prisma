@@ -1,0 +1,522 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Empresa {
+  id              String     @id @default(cuid())
+  ruc             String     @unique
+  nombreComercial String
+  razonSocial     String
+  email           String?
+  telefono        String?
+  sitioWeb        String?
+  direccionFiscal String?
+  logo            String?
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  sucursales Sucursal[]
+  usuarios   Usuario[]
+
+  @@map("empresas")
+}
+
+model Sucursal {
+  id         String   @id @default(cuid())
+  empresaId  String   @map("empresa_id")
+  nombre     String
+  ciudad     String
+  direccion  String
+  telefono   String?
+  email      String?
+  pais       String   @default("PE")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  empresa   Empresa   @relation(fields: [empresaId], references: [id])
+  usuarios  Usuario[]
+  reservas  Reserva[]
+
+  @@map("sucursales")
+}
+
+model Caja {
+  id        String   @id @default(cuid())
+  nombre    String   @unique
+  sucursal  String
+  tipo      String   @default("AUXILIAR")
+  estado    String   @default("Activo")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("cajas")
+}
+
+model Caracteristica {
+  id              String                       @id @default(cuid())
+  nombre          String                       @unique
+  estado          String                       @default("Activo")
+  habitaciones    HabitacionCaracteristica[]
+
+  @@map("caracteristicas")
+}
+
+model Servicio {
+  id          String   @id @default(cuid())
+  nombre      String
+  descripcion String?
+  precio      Float
+  estado      String   @default("Activo")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("servicios")
+}
+
+model Huesped {
+  id        String   @id @default(cuid())
+  documento String   @unique
+  tipoDoc   String
+  nombre    String
+  apellido  String
+  telefono  String?
+  email     String?
+  fecha     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  ventas Venta[]
+
+  @@map("huespedes")
+}
+
+model Cliente {
+  id        String    @id @default(cuid())
+  nombre    String
+  email     String    @unique
+  password  String
+  telefono  String?
+  tipoDoc   String    @default("DNI")
+  documento String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  estado    String    @default("Activo")
+
+  reservas Reserva[]
+
+  @@map("clientes")
+}
+
+model Temporada {
+  id       String @id @default(cuid())
+  nombre   String
+  inicio   String
+  fin      String
+  sucursal String
+  estado   String @default("activa")
+
+  @@map("temporadas")
+}
+
+model UnidadMedida {
+  id          String    @id @default(cuid())
+  nombre      String
+  abreviatura String    @unique
+  productos   Producto[]
+
+  @@map("unidades_medida")
+}
+
+model Categoria {
+  id        String    @id @default(cuid())
+  nombre    String    @unique
+  productos Producto[]
+
+  @@map("categorias")
+}
+
+model Producto {
+  id           String   @id @default(cuid())
+  codigo       String?   @unique
+  nombre       String
+  descripcion  String?
+  categoriaId  String   @map("categoria_id")
+  unidadId     String   @map("unidad_id")
+  stock        Int      @default(0)
+  stockMinimo  Int      @default(10) @map("stock_minimo")
+  precioCompra Float    @default(0) @map("precio_compra")
+  precio       Float
+  estado       String   @default("Activo")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  categoria    Categoria     @relation(fields: [categoriaId], references: [id])
+  unidadMedida UnidadMedida  @relation(fields: [unidadId], references: [id])
+  compraItems  CompraItem[]
+
+  @@map("productos")
+}
+
+model TipoHabitacion {
+  id                String   @id @default(cuid())
+  nombre            String   @unique
+  descripcion       String?
+  capacidadAdultos  Int
+  capacidadMenores  Int
+  numCamas          Int
+  banoPrivado       Boolean  @default(true)
+  precioBase        Float
+  estado            String   @default("Activo")
+  imagen            String?
+
+  @@map("tipos_habitacion")
+}
+
+model Rol {
+  id          String   @id @default(cuid())
+  nombre      String   @unique
+  descripcion String?
+
+  usuarios Usuario[]
+
+  @@map("roles")
+}
+
+model Usuario {
+  id         String   @id @default(cuid())
+  nombre     String
+  correo     String   @unique
+  password   String
+  rolId      String   @map("rol_id")
+  empresaId  String?  @map("empresa_id")
+  sucursalId String?  @map("sucursal_id")
+  estado     String   @default("Activo")
+  fecha      String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  rol      Rol       @relation(fields: [rolId], references: [id])
+  empresa  Empresa?  @relation(fields: [empresaId], references: [id])
+  sucursal Sucursal? @relation(fields: [sucursalId], references: [id])
+
+  @@map("usuarios")
+}
+
+model Tarifa {
+  id        String @id @default(cuid())
+  tipo      String
+  temporada String
+  precio    Float
+  sucursal  String
+  estado    String @default("Activo")
+
+  @@map("tarifas")
+}
+
+model Habitacion {
+  id              String                       @id @default(cuid())
+  numero          String
+  piso            Int
+  tipoId          String
+  estado          String                       @default("DISPONIBLE")
+  caracteristicas HabitacionCaracteristica[]
+  tareas          TareaHabitacion[]
+
+  @@map("habitaciones")
+}
+
+model HabitacionCaracteristica {
+  id              String       @id @default(cuid())
+  habitacionId    String
+  caracteristicaId String
+  habitacion      Habitacion   @relation(fields: [habitacionId], references: [id], onDelete: Cascade)
+  caracteristica  Caracteristica @relation(fields: [caracteristicaId], references: [id], onDelete: Cascade)
+
+  @@unique([habitacionId, caracteristicaId])
+  @@map("habitacion_caracteristicas")
+}
+
+model PersonalLimpieza {
+  id        String   @id @default(cuid())
+  nombre    String
+  documento String   @unique
+  telefono  String?
+  estado    String   @default("Activo")
+  fecha     String
+
+  tareas TareaHabitacion[]
+
+  @@map("personal_limpieza")
+}
+
+model TareaHabitacion {
+  id                String    @id @default(cuid())
+  habitacionId      String    @map("habitacion_id")
+  tipo              String
+  descripcion       String?
+  personalLimpiezaId String?   @map("personal_limpieza_id")
+  estado            String    @default("PENDIENTE")
+  fechaCreacion     String    @map("fecha_creacion")
+  fechaAsignacion   String?   @map("fecha_asignacion")
+  fechaCompletada   String?   @map("fecha_completada")
+
+  habitacion      Habitacion       @relation(fields: [habitacionId], references: [id], onDelete: Cascade)
+  personalLimpieza PersonalLimpieza? @relation(fields: [personalLimpiezaId], references: [id])
+
+  @@map("tareas_habitacion")
+}
+
+model Reserva {
+  id          String   @id @default(cuid())
+  huesped     String
+  documento   String
+  habitacion  String
+  tipo        String
+  ingreso     String
+  salida      String
+  adultos     Int
+  menores     Int      @default(0)
+  total       Float
+  estado      String   @default("PENDIENTE")
+  clienteId   String?  @map("cliente_id")
+  sucursalId  String?  @map("sucursal_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  cliente  Cliente?  @relation(fields: [clienteId], references: [id])
+  sucursal Sucursal? @relation(fields: [sucursalId], references: [id])
+  ventas   Venta[]
+  consumos Consumo[]
+
+  @@map("reservas")
+}
+
+model Arqueo {
+  id            String   @id @default(cuid())
+  caja          String
+  montoInicial  Float    @map("monto_inicial")
+  montoEsperado Float?   @map("monto_esperado")
+  montoReal     Float?   @map("monto_real")
+  diferencia    Float?
+  totalIngresos Float?   @map("total_ingresos")
+  totalEgresos  Float?   @map("total_egresos")
+  estado        String   @default("ABIERTO")
+  fechaApertura String   @map("fecha_apertura")
+  fechaCierre   String?  @map("fecha_cierre")
+  usuarioId     String?  @map("usuario_id")
+  usuarioNombre String?  @map("usuario_nombre")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("arqueos")
+}
+
+model MovimientoCaja {
+  id        String   @id @default(cuid())
+  fecha     String
+  monto     Float
+  tipo      String
+  concepto  String
+  caja      String   @default("Caja 1")
+  arqueo    String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("movimientos_caja")
+}
+
+model MetodoPago {
+  id     String @id @default(cuid())
+  nombre String @unique
+  estado String @default("Activo")
+
+  pagos  PagoCompra[]
+  ventas Venta[]
+
+  @@map("metodos_pago")
+}
+
+model Impuesto {
+  id         String   @id @default(cuid())
+  nombre     String   @unique
+  porcentaje Float
+  activo     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  configuraciones Configuracion[]
+
+  @@map("impuestos")
+}
+
+model Comprobante {
+  id         String   @id @default(cuid())
+  codigo     String   @unique
+  nombre     String
+  serie      String
+  numeracion Int      @default(1)
+  activo     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("comprobantes")
+}
+
+model Configuracion {
+  id                  String   @id @default(cuid())
+  moneda              String   @default("PEN")
+  impuestoId          String?  @map("impuesto_id")
+  checkIn             String   @default("14:00") @map("check_in")
+  checkOut            String   @default("12:00") @map("check_out")
+  cancelacionDias     Int      @default(1)       @map("cancelacion_dias")
+  cancelacionPenalidad Float   @default(50)      @map("cancelacion_penalidad")
+  formatoFecha        String   @default("DD/MM/YYYY") @map("formato_fecha")
+  zonaHoraria         String   @default("America/Lima") @map("zona_horaria")
+  createdAt           DateTime @default(now())   @map("created_at")
+  updatedAt           DateTime @updatedAt         @map("updated_at")
+
+  impuesto Impuesto? @relation(fields: [impuestoId], references: [id])
+
+  @@map("configuracion")
+}
+
+model Proveedor {
+  id           String   @id @default(cuid())
+  ruc          String   @unique
+  razonSocial  String   @map("razon_social")
+  nombreComercial String? @map("nombre_comercial")
+  contacto     String?
+  telefono     String?
+  email        String?
+  direccion    String?
+  estado       String   @default("Activo")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  compras Compra[]
+
+  @@map("proveedores")
+}
+
+model Compra {
+  id          String     @id @default(cuid())
+  fecha       String
+  proveedor   String
+  proveedorId String?    @map("proveedor_id")
+  subtotal    Float      @default(0)
+  igv         Float      @default(0)
+  total       Float
+  saldo       Float      @default(0)
+  estado      String     @default("PENDIENTE")
+  sucursal    String?
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  proveedorRel Proveedor?   @relation(fields: [proveedorId], references: [id])
+  items        CompraItem[]
+  pagos        PagoCompra[]
+  documentos   DocumentoPago[]
+
+  @@map("compras")
+}
+
+model CompraItem {
+  id         String  @id @default(cuid())
+  compraId   String  @map("compra_id")
+  productoId String  @map("producto_id")
+  nombre     String
+  cantidad   Int
+  precio     Float
+
+  compra   Compra   @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  producto Producto @relation(fields: [productoId], references: [id])
+
+  @@map("compras_items")
+}
+
+model PagoCompra {
+  id              String  @id @default(cuid())
+  compraId        String  @map("compra_id")
+  metodoPagoId    String  @map("metodo_pago_id")
+  monto           Float
+  referencia      String?
+  tarjetaMarca    String? @map("tarjeta_marca")
+  tarjetaUltimos  String? @map("tarjeta_ultimos")
+  codigoAut       String? @map("codigo_autorizacion")
+  voucher         String?
+  cuotas          Int?
+  fecha           String
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  compra     Compra     @relation(fields: [compraId], references: [id], onDelete: Cascade)
+  metodoPago MetodoPago @relation(fields: [metodoPagoId], references: [id])
+
+  @@map("pagos_compra")
+}
+
+model DocumentoPago {
+  id          String   @id @default(cuid())
+  compraId    String?  @map("compra_id")
+  ventaId     String?  @map("venta_id")
+  tipo        String
+  serie       String
+  numero      String
+  ruc         String?
+  razonSocial String?  @map("razon_social")
+  total       Float
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  compra Compra? @relation(fields: [compraId], references: [id])
+  venta  Venta?  @relation(fields: [ventaId], references: [id])
+
+  @@map("documentos_pago")
+}
+
+model Venta {
+  id           String      @id @default(cuid())
+  fecha        String
+  subtotal     Float
+  igv          Float
+  total        Float
+  metodoPagoId String      @map("metodo_pago_id")
+  huespedId    String?     @map("huesped_id")
+  reservaId    String?     @map("reserva_id")
+  cliente      String?
+  documento    String?
+  estado       String      @default("COMPLETADA")
+  caja         String?
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  metodoPago MetodoPago @relation(fields: [metodoPagoId], references: [id])
+  huesped    Huesped?   @relation(fields: [huespedId], references: [id])
+  reserva    Reserva?   @relation(fields: [reservaId], references: [id])
+  items      VentaItem[]
+  documentos DocumentoPago[]
+
+  @@map("ventas")
+}
+
+model VentaItem {
+  id             String  @id @default(cuid())
+  ventaId        String  @map("venta_id")
+  tipo           String
+  itemId         String? @map("item_id")
+  nombre         String
+  cantidad       Int
+  precioUnitario Float   @map("precio_unitario")
+  subtotal       Float
+
+  venta Venta @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+
+  @@map("venta_items")
+}
+
+model Consumo {
+  id        String   @id @default(cuid())
+  reservaId String   @map("reserva_id")
+  tipo      String
+  itemId    String?  @map("item_id")
+  nombre    String
+  cantidad  Int
+  precio    Float
+  fecha     String
+  usuarioId String?  @map("usuario_id")
+
+  reserva Reserva @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+
+  @@map("consumos")
+}
+
